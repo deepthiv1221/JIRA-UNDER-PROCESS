@@ -1,4 +1,4 @@
-"""Jira-specific tools for the agent."""
+﻿"""Jira-specific tools for the agent."""
 from typing import Any, Dict, Optional, Tuple
 
 from atlassian import Jira
@@ -263,5 +263,161 @@ class JiraTicketTool(AgentTool):
             return await self.search_tickets(jql)
         elif operation == "get_projects":
             return await self.get_projects()
+        elif operation == "search_issues":
+            jql = kwargs.get("jql")
+            if not jql:
+                raise ValueError("No JQL query provided")
+            return await self.search_issues(jql)
+        elif operation == "transition_issue":
+            issue_key = kwargs.get("issue_key")
+            status = kwargs.get("status")
+            if not issue_key or not status:
+                raise ValueError("Missing issue key or status")
+            return await self.transition_issue(issue_key, status)
+        elif operation == "create_issue":
+            project_key = kwargs.get("project_key")
+            summary = kwargs.get("summary")
+            description = kwargs.get("description", "")
+            if not project_key or not summary:
+                raise ValueError("Missing project key or summary")
+            return await self.create_issue(project_key, summary, description)
+        elif operation == "search_issues":
+            jql = kwargs.get("jql")
+            if not jql:
+                raise ValueError("No JQL query provided")
+            return await self.search_issues(jql)
+        elif operation == "transition_issue":
+            issue_key = kwargs.get("issue_key")
+            status = kwargs.get("status")
+            if not issue_key or not status:
+                raise ValueError("Missing issue key or status")
+            return await self.transition_issue(issue_key, status)
+        elif operation == "create_issue":
+            project_key = kwargs.get("project_key")
+            summary = kwargs.get("summary")
+            description = kwargs.get("description", "")
+            if not project_key or not summary:
+                raise ValueError("Missing project key or summary")
+            return await self.create_issue(project_key, summary, description)
         else:
             raise ValueError(f"Unknown operation: {operation}")
+
+    async def search_issues(self, jql: str) -> Dict[str, str]:
+        '''Search for Jira issues using JQL - alias for search_tickets.'''
+        return await self.search_tickets(jql)
+    
+    async def transition_issue(self, issue_key: str, status: str) -> bool:
+        '''Transition a Jira issue to a new status.'''
+        try:
+            logger.debug(f'Transitioning issue {issue_key} to {status}')
+            # Get available transitions for the issue
+            transitions = self.jira.get_issue_transitions(issue_key)
+            
+            # Find the transition ID for the target status
+            transition_id = None
+            for transition in transitions['transitions']:
+                if transition['to']['name'].upper() == status.upper():
+                    transition_id = transition['id']
+                    break
+            
+            if not transition_id:
+                logger.error(f'No transition found to status: {status}')
+                return False
+            
+            # Perform the transition
+            self.jira.issue_transition(issue_key, transition_id)
+            logger.info(f'Successfully transitioned {issue_key} to {status}')
+            return True
+            
+        except Exception as e:
+            logger.error(f'Error transitioning issue: {e}', exc_info=True)
+            return False
+    
+    async def create_issue(self, project_key: str, summary: str, description: str = '', issue_type: str = 'Task') -> str:
+        '''Create a new Jira issue.'''
+        try:
+            logger.debug(f'Creating issue in project {project_key}: {summary}')
+            
+            issue_dict = {
+                'project': {'key': project_key},
+                'summary': summary,
+                'description': description,
+                'issuetype': {'name': issue_type}
+            }
+            
+            result = self.jira.create_issue(issue_dict)
+            issue_key = result['key']
+            logger.info(f'Successfully created issue: {issue_key}')
+            return issue_key
+            
+        except Exception as e:
+            logger.error(f'Error creating issue: {e}', exc_info=True)
+            return ''
+
+
+    async def search_issues(self, jql: str) -> Dict[str, str]:
+        '''Search for Jira issues using JQL.'''
+        return await self.search_tickets(jql)
+    
+    async def transition_issue(self, issue_key: str, status: str) -> bool:
+        '''Transition a Jira issue to a new status.'''
+        try:
+            transitions = self.jira.get_issue_transitions(issue_key)
+            
+            # Find transition to target status
+            for transition in transitions['transitions']:
+                if transition['to']['name'].upper() == status.upper():
+                    self.jira.issue_transition(issue_key, transition['id'])
+                    return True
+            return False
+        except Exception as e:
+            logger.error(f'Error transitioning issue: {e}')
+            return False
+
+    async def create_issue(self, project_key: str, summary: str, description: str = '', issue_type: str = 'Task') -> str:
+        '''Create a new Jira issue.'''
+        try:
+            issue_dict = {
+                'project': {'key': project_key},
+                'summary': summary,
+                'description': description,
+                'issuetype': {'name': issue_type}
+            }
+            
+            result = self.jira.create_issue(issue_dict)
+            return result['key']
+        except Exception as e:
+            logger.error(f'Error creating issue: {e}')
+            return ''
+
+    async def search_issues(self, jql: str) -> Dict[str, str]:
+        '''Search for Jira issues using JQL.'''
+        return await self.search_tickets(jql)
+    
+    async def transition_issue(self, issue_key: str, status: str) -> bool:
+        '''Transition a Jira issue to a new status.'''
+        try:
+            transitions = self.jira.get_issue_transitions(issue_key)
+            for transition in transitions['transitions']:
+                if transition['to']['name'].upper() == status.upper():
+                    self.jira.issue_transition(issue_key, transition['id'])
+                    return True
+            return False
+        except Exception as e:
+            logger.error(f'Error transitioning issue: {e}')
+            return False
+
+    async def create_issue(self, project_key: str, summary: str, description: str = '', issue_type: str = 'Task') -> str:
+        '''Create a new Jira issue.'''
+        try:
+            issue_dict = {
+                'project': {'key': project_key},
+                'summary': summary,
+                'description': description,
+                'issuetype': {'name': issue_type}
+            }
+            result = self.jira.create_issue(issue_dict)
+            return result['key']
+        except Exception as e:
+            logger.error(f'Error creating issue: {e}')
+            return ''
